@@ -9,17 +9,21 @@
 
         @page {
             size: Letter portrait;
-            margin: 10mm 20mm 10mm 20mm;
+            margin: 16mm 18mm 8mm 18mm;
         }
 
         body {
             font-family: 'Inter', Arial, sans-serif;
             font-size: 12px;
-            line-height: 1.6;
+            line-height: 1.35;
             color: #000;
             text-align: justify;
             margin: 0;
             padding: 0;
+        }
+
+        p {
+            margin: 0 0 6px 0;
         }
 
         .certificado-page {
@@ -36,40 +40,40 @@
         .header-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 10px;
+            margin-bottom: 4px;
         }
 
         .header-table td {
             vertical-align: middle;
-            padding-bottom: 10px;
+            padding-bottom: 4px;
         }
 
         .logo-cell {
-            width: 15%;
+            width: 14%;
             text-align: center;
         }
 
         .logo-cell img {
-            max-width: 80px;
-            max-height: 80px;
+            max-width: 65px;
+            max-height: 65px;
             object-fit: contain;
         }
 
         .info-cell {
             text-align: center;
-            font-family: 'Inter', Arial, sans-serif;
-            font-size: 11px;
+            font-size: 10.5px;
+            line-height: 1.25;
         }
 
         .info-cell h2 {
-            font-size: 16px;
-            margin: 0 0 5px 0;
-            letter-spacing: 1px;
+            font-size: 14.5px;
+            margin: 0 0 3px 0;
+            letter-spacing: 0.8px;
             color: #000;
         }
 
         .info-cell p {
-            margin: 2px 0;
+            margin: 1px 0;
             color: #333;
         }
 
@@ -77,47 +81,49 @@
         .resolucion-texto {
             text-align: center;
             font-weight: bold;
-            font-size: 13px;
-            margin-bottom: 15px;
+            font-size: 12px;
+            line-height: 1.3;
+            margin-bottom: 8px;
             text-transform: uppercase;
         }
 
         .titulo-certificado {
             text-align: center;
-            font-size: 16px;
+            font-size: 14.5px;
             font-weight: bold;
             letter-spacing: 2px;
-            margin-bottom: 15px;
+            margin-bottom: 8px;
         }
 
         .estudiante-info {
-            margin-bottom: 10px;
+            margin-bottom: 6px;
         }
 
         .estudiante-info p {
-            margin: 3px 0;
+            margin: 2px 0;
         }
 
         /* Tabla de Calificaciones */
         .grades-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 10px;
-            font-family: 'Inter', Arial, sans-serif;
-            font-size: 10px;
+            margin-top: 6px;
+            font-size: 9.5px;
+            line-height: 1.2;
         }
 
         .grades-table th,
         .grades-table td {
             border: 1px solid #000;
-            padding: 2px 4px;
+            padding: 2.5px 4px;
         }
 
         .grades-table th {
             text-align: center;
             background-color: #f3f4f6;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: bold;
+            padding: 3.5px 4px;
         }
 
         .row-area {
@@ -130,7 +136,7 @@
         }
 
         .asignatura-nombre {
-            padding-left: 20px !important;
+            padding-left: 18px !important;
         }
 
         .formula {
@@ -146,16 +152,16 @@
         /* Firmas */
         .firmas {
             width: 100%;
-            margin-top: 20px;
+            margin-top: 16px;
             text-align: center;
             page-break-inside: avoid;
-            font-family: 'Inter', Arial, sans-serif;
-            font-size: 12px;
+            font-size: 11px;
+            line-height: 1.3;
         }
 
         .firmas td {
             width: 50%;
-            padding-top: 15px;
+            padding-top: 24px;
             vertical-align: bottom;
         }
     </style>
@@ -191,10 +197,11 @@
         </div>
 
         {{#if esInformeFinal}}
-        <div style="margin-bottom: 15px;">
+        <div style="margin-bottom: 8px;">
             <p>
                 Que <strong>{{estudiante.nombreCompleto}}</strong>, identificado(a) con
-                {{estudiante.tipoDocumento}} No. {{estudiante.documento}}, en el año lectivo {{vigencia.anio}} cursó el grado
+                {{estudiante.tipoDocumento}} No. {{estudiante.documento}}, en el año lectivo {{vigencia.anio}} cursó el
+                grado
                 {{grado.nombre}} de {{grado.nivelAcademicoTexto}} y fue <strong>{{matricula.estado}}(A)</strong> acorde
                 con
                 el
@@ -250,8 +257,8 @@
         </table>
 
         {{#if tieneNivelaciones}}
-        <div style="margin-top: 15px;">
-            <p style="font-weight: bold; margin-bottom: 5px; font-size: 11px;">NIVELACIONES Y RECUPERACIONES:</p>
+        <div style="margin-top: 8px;">
+            <p style="font-weight: bold; margin: 0 0 3px 0; font-size: 10px;">NIVELACIONES Y RECUPERACIONES:</p>
             <table class="grades-table">
                 <thead>
                     <tr>
@@ -331,8 +338,8 @@
         </table>
         {{/if}}
 
-        <div style="margin-top: 20px;">
-            <p>{{textoExpedicion}}</p>
+        <div style="margin-top: 15px;">
+            <p style="margin: 0;">{{textoExpedicion}}</p>
         </div>
 
         <table class="firmas">
