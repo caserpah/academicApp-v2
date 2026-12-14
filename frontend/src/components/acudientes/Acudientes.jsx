@@ -13,13 +13,12 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 
 import { listarAcudientes, eliminarAcudiente, habilitarAccesoWeb } from '../../api/acudientesService.js';
-import { showSuccess, showError, showConfirm, showApiAlert } from "../../utils/notifications.js";
+import { showSuccess, showConfirm, showApiAlert } from "../../utils/notifications.js";
 import AcudientesForm from '../acudientes/AcudientesForm.jsx';
 
 const Acudientes = () => {
     // --- ESTADOS ---
     const [acudientes, setAcudientes] = useState([]);
-    // Estado inicial de paginación
     const [pagination, setPagination] = useState({
         page: 1,
         limit: 10,
@@ -40,12 +39,11 @@ const Acudientes = () => {
             const data = await listarAcudientes({ page, limit: 10, busqueda });
 
             setAcudientes(data.items || []);
-            // Actualizamos toda la info de paginación que viene del backend
             setPagination(data.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 });
 
         } catch (error) {
             console.error(error);
-            showError("Error cargando la lista de acudientes.");
+            showApiAlert(error, "No se pudo cargar el listado de acudientes.");
         } finally {
             setLoading(false);
         }
@@ -65,22 +63,25 @@ const Acudientes = () => {
     useEffect(() => {
         const timer = setTimeout(() => {
             fetchAcudientes(1);
-        }, 500); // Debounce de 500ms
+        }, 500);
         return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [busqueda]);
 
     const handleEliminar = async (id) => {
-        const confirmado = await showConfirm("Esta acción eliminará permanentemente al acudiente y sus datos asociados.", "¿Eliminar acudiente?");
+        const confirmado = await showConfirm(
+            "¿Deseas eliminar este acudiente?<br><span class='text-sm text-gray-500'>Si tiene estudiantes asociados, el sistema no permitirá eliminarlo.</span>",
+            "Confirmar eliminación"
+        );
         if (!confirmado) return;
 
         try {
             await eliminarAcudiente(id);
-            showSuccess("Acudiente eliminado correctamente");
+            showSuccess("El acudiente fue eliminado exitosamente.");
             fetchAcudientes(pagination.page);
         } catch (error) {
             console.error(error);
-            showApiAlert(error, "No se pudo eliminar el acudiente. Verifique si el acudiente tiene estudiantes asociados.");
+            showApiAlert(error, "No se pudo eliminar el acudiente.");
         }
     };
 
@@ -95,9 +96,10 @@ const Acudientes = () => {
         try {
             await habilitarAccesoWeb(id);
             showSuccess("Acceso web habilitado exitosamente.");
-            fetchAcudientes(pagination.page); // Recargar la tabla
+            fetchAcudientes(pagination.page);
         } catch (error) {
-            showError(error.message || "No se pudo habilitar el acceso.");
+            console.error(error);
+            showApiAlert(error, "No se pudo habilitar el acceso web.");
         }
     };
 
@@ -139,7 +141,7 @@ const Acudientes = () => {
                     onClick={() => openModal()}
                     className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition flex items-center shadow-sm text-sm font-medium"
                 >
-                    <FontAwesomeIcon icon={faPlus} /> Registrar Nuevo Acudiente
+                    <FontAwesomeIcon icon={faPlus} className="mr-2" /> Registrar Nuevo Acudiente
                 </button>
             </div>
 
@@ -194,8 +196,6 @@ const Acudientes = () => {
 
                                     return (
                                         <tr key={item.id} className="hover:bg-gray-50 transition-colors group">
-
-                                            {/* COLUMNA 1: AVATAR UNIFORME + NOMBRE */}
                                             <td className="px-6 py-4 whitespace-nowrap">
                                                 <div className="flex items-center">
                                                     <div className="flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold bg-blue-100 text-blue-600">
@@ -231,7 +231,6 @@ const Acudientes = () => {
                                             </td>
 
                                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                                {/* Botones de Editar y Eliminar (que ya tenías) */}
                                                 <button
                                                     onClick={() => openModal(item)}
                                                     className="text-blue-600 hover:text-blue-800 p-1 rounded-full hover:bg-blue-50 transition"
@@ -247,7 +246,6 @@ const Acudientes = () => {
                                                     <FontAwesomeIcon icon={faTrash} />
                                                 </button>
 
-                                                {/* Botón de Acceso Web */}
                                                 {item.identidad || item.usuarioId ? (
                                                     <span className="text-xs text-green-700 font-bold bg-green-100 px-2 py-1 rounded-full mr-3 border border-green-200" title="Este acudiente ya puede iniciar sesión">
                                                         Con Acceso
@@ -291,7 +289,6 @@ const Acudientes = () => {
                         </nav>
                     </div>
                     <div className="flex gap-2">
-
                         <button
                             onClick={() => handlePageChange(pagination.page + 1)}
                             disabled={pagination.page === pagination.totalPages}

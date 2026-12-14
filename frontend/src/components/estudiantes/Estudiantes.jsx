@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
     faSearch,
@@ -14,7 +14,7 @@ import {
 
 import { listarEstudiantes, eliminarEstudiante } from "../../api/estudiantesService.js";
 import EstudiantesForm from "../estudiantes/EstudiantesForm.jsx";
-import { showConfirm, showError, showSuccess } from "../../utils/notifications.js";
+import { showConfirm, showSuccess, showApiAlert } from "../../utils/notifications.js";
 
 const Estudiantes = () => {
     // --- ESTADOS ---
@@ -25,64 +25,75 @@ const Estudiantes = () => {
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [busqueda, setBusqueda] = useState("");
+    const isFirstRender = useRef(true);
 
     // Estado para el Modal
     const [mostrarModal, setMostrarModal] = useState(false);
     const [estudianteEditar, setEstudianteEditar] = useState(null);
 
-    // --- EFECTOS ---
+    // --- FUNCIONES ---
+    const fetchEstudiantes = async (targetPage = page) => {
+        setLoading(true);
+        try {
+            const data = await listarEstudiantes({
+                page: targetPage,
+                limit: 10,
+                busqueda: busqueda
+            });
 
+            setEstudiantes(data.items || []);
+
+            const calculatedPages = data.pagination?.totalPages || Math.ceil((data.pagination?.total || 0) / 10) || 1;
+            setTotalPages(calculatedPages);
+
+        } catch (error) {
+            console.error(error);
+            showApiAlert(error, "No se pudo cargar el listado de estudiantes.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // --- EFECTOS ---
     // Cargar estudiantes cuando cambia la página
     useEffect(() => {
-        fetchEstudiantes();
+        fetchEstudiantes(page);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [page]);
 
     // Buscador con debounce
     useEffect(() => {
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            return;
+        }
+
         const timer = setTimeout(() => {
-            setPage(1); // Reset a página 1 al buscar
-            fetchEstudiantes();
+            if (page !== 1) {
+                setPage(1); // Dispara el efecto de [page]
+            } else {
+                fetchEstudiantes(1);
+            }
         }, 500);
 
         return () => clearTimeout(timer);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [busqueda]);
 
-    // --- FUNCIONES ---
-
-    const fetchEstudiantes = async () => {
-        setLoading(true);
-        try {
-            const data = await listarEstudiantes({
-                page,
-                limit: 10,
-                busqueda: busqueda
-            });
-
-            setEstudiantes(data.items);
-
-            const calculatedPages = data.pagination?.totalPages || Math.ceil(data.pagination?.total / 10) || 1;
-            setTotalPages(calculatedPages);
-
-        } catch (error) {
-            console.error(error);
-            showError("No se pudo cargar el listado de estudiantes.");
-        } finally {
-            setLoading(false);
-        }
-    };
-
     const handleDelete = async (id) => {
-        const confirmado = await showConfirm("Esta acción eliminará permanentemente al estudiante y sus datos asociados.", "¿Eliminar estudiante?");
+        const confirmado = await showConfirm(
+            "¿Deseas eliminar este estudiante?<br><span class='text-sm text-gray-500'>Si tiene matrículas, calificaciones o acudientes asociados, el sistema no permitirá eliminarlo.</span>",
+            "Confirmar eliminación"
+        );
         if (!confirmado) return;
 
         try {
             await eliminarEstudiante(id);
-            showSuccess("El estudiante ha sido eliminado correctamente.");
-            fetchEstudiantes();
+            showSuccess("El estudiante ha sido eliminado exitosamente.");
+            fetchEstudiantes(page);
         } catch (error) {
-            showError(error.message || "Ocurrió un error al intentar eliminar.");
+            console.error(error);
+            showApiAlert(error, "No se pudo eliminar el estudiante.");
         }
     };
 
@@ -97,7 +108,7 @@ const Estudiantes = () => {
     };
 
     const handleSuccessForm = () => {
-        fetchEstudiantes();
+        fetchEstudiantes(page);
     };
 
     // --- RENDERIZADO ---
@@ -118,7 +129,7 @@ const Estudiantes = () => {
                     onClick={() => handleAbrirModal()}
                     className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition flex items-center shadow-sm text-sm font-medium"
                 >
-                    <FontAwesomeIcon icon={faPlus} />
+                    <FontAwesomeIcon icon={faPlus} className="mr-2" />
                     <span>Registrar Nuevo Estudiante</span>
                 </button>
             </div>
@@ -254,14 +265,8 @@ const Estudiantes = () => {
 
             {/* MODAL INTEGRADO */}
             {mostrarModal && (
-
-                // Overlay del Modal
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-
-                    {/* Contenedor del Modal */}
                     <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl h-full max-h-[90vh] flex flex-col">
-
-                        {/* Cabecera del Modal */}
                         <div className="flex justify-between items-center p-5 border-b border-gray-300 bg-gray-50 rounded-t-lg">
                             <h2 className="text-xl font-bold flex items-center text-slate-800 gap-2">
                                 <FontAwesomeIcon icon={faUsers} className="text-blue-600" />
@@ -275,7 +280,6 @@ const Estudiantes = () => {
                             </button>
                         </div>
 
-                        {/* Cuerpo del Modal (Formulario) */}
                         <div className="p-6 overflow-y-auto flex-1">
                             <EstudiantesForm
                                 estudianteEditar={estudianteEditar}

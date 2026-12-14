@@ -8,6 +8,13 @@ import { parseError } from "../utils/errorHandler.js";
 const AREAS_ENDPOINT = '/api/areas';
 const VIGENCIAS_ENDPOINT = '/api/vigencias';
 
+const crearAdvertenciaLocal = (message, title = "Configuración requerida") => {
+    const warning = new Error(message);
+    warning.alertType = "warning";
+    warning.title = title;
+    return warning;
+};
+
 /* -------------------------------------------------------------------------- */
 /* Funciones principales del servicio                                      */
 /* -------------------------------------------------------------------------- */
@@ -15,25 +22,32 @@ const VIGENCIAS_ENDPOINT = '/api/vigencias';
 // Obtiene todas las áreas y la vigencia activa con PAGINACIÓN
 export const fetchInitialData = async (params = {}) => {
     try {
-        // Primero obtener la vigencia activa
         const vigenciasResponse = await apiClient.get(VIGENCIAS_ENDPOINT);
         const vigenciasApi = vigenciasResponse.data;
 
         if (vigenciasApi.status !== 'success' || !vigenciasApi.data) {
-            throw new Error(vigenciasApi.message || 'No se pudo obtener la información de vigencias.');
+            throw crearAdvertenciaLocal(
+                vigenciasApi.message || 'No fue posible consultar los años lectivos disponibles.'
+            );
         }
 
         const vigenciasItems = vigenciasApi.data.items;
 
         if (!Array.isArray(vigenciasItems) || vigenciasItems.length === 0) {
-            throw new Error("No se encontró ninguna vigencia. Crea una vigencia primero.");
+            throw crearAdvertenciaLocal(
+                "Aún no hay años lectivos registrados. Crea y activa una vigencia antes de gestionar las áreas.",
+                "Sin año lectivo"
+            );
         }
 
         // Buscar vigencia activa
         const vigenciaActiva = vigenciasItems.find(v => v.activa === true);
 
         if (!vigenciaActiva) {
-            throw new Error("No hay una vigencia activa. Activa una vigencia en el sistema.");
+            throw crearAdvertenciaLocal(
+                "No hay un año lectivo activo en este momento. Activa una vigencia para continuar.",
+                "Año lectivo inactivo"
+            );
         }
 
         const { page = 1, limit = 10, search = '' } = params;
@@ -59,14 +73,13 @@ export const fetchInitialData = async (params = {}) => {
         };
 
     } catch (error) {
-        console.error('Error en fetchInitialData:', error);
-        throw parseError(error, "Ocurrió un error al obtener los datos iniciales.");
+        if (error?.alertType) throw error;
+        throw parseError(error, "No se pudieron cargar las áreas académicas.");
     }
 };
 
 /**
  * Crea una nueva área
- * @param {Object} areaData - { codigo, nombre, abreviatura, promociona, vigenciaId }
  */
 export const crearArea = async (areaData) => {
     try {
@@ -74,19 +87,18 @@ export const crearArea = async (areaData) => {
         const apiData = response.data;
 
         if (apiData.status !== 'success') {
-            throw new Error(apiData.message || 'Ocurrió un error al crear el área.');
+            throw crearAdvertenciaLocal(apiData.message || 'No se pudo registrar el área.');
         }
 
         return apiData.data;
     } catch (error) {
-        throw parseError(error, "Ocurrió un error al crear el área.");
+        if (error?.alertType) throw error;
+        throw parseError(error, "No se pudo registrar el área.");
     }
 };
 
 /**
  * Actualiza un área existente
- * @param {number} id - ID del área
- * @param {Object} areaData - Datos a actualizar
  */
 export const actualizarArea = async (id, areaData) => {
     try {
@@ -94,18 +106,18 @@ export const actualizarArea = async (id, areaData) => {
         const apiData = response.data;
 
         if (apiData.status !== 'success') {
-            throw new Error(apiData.message || 'Ocurrió un error al actualizar el área.');
+            throw crearAdvertenciaLocal(apiData.message || 'No se pudieron guardar los cambios del área.');
         }
 
         return apiData.data;
     } catch (error) {
-        throw parseError(error, "Ocurrió un error al actualizar el área.");
+        if (error?.alertType) throw error;
+        throw parseError(error, "No se pudieron guardar los cambios del área.");
     }
 };
 
 /**
  * Elimina un área
- * @param {number} id - ID del área
  */
 export const eliminarArea = async (id) => {
     try {
@@ -113,11 +125,12 @@ export const eliminarArea = async (id) => {
         const apiData = response.data;
 
         if (apiData.status !== 'success') {
-            throw new Error(apiData.message || 'Ocurrió un error al eliminar el área.');
+            throw crearAdvertenciaLocal(apiData.message || 'No se pudo eliminar el área.');
         }
 
         return apiData.message || 'Área eliminada correctamente.';
     } catch (error) {
-        throw parseError(error, 'Ocurrió un error al eliminar el área.');
+        if (error?.alertType) throw error;
+        throw parseError(error, 'No se pudo eliminar el área.');
     }
 };

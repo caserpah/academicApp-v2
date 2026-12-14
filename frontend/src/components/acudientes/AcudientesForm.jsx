@@ -52,34 +52,42 @@ const AcudientesForm = ({ registro, onClose, onSuccess }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        // Validaciones Manuales Básicas
-        if (!formData.tipoDocumento || !formData.documento || !formData.nombres || !formData.apellidos) {
-            showWarning("Todos los campos obligatorios (<span class='text-[#e74c3c]'>*</span>) deben completarse.");
+        const documento = formData.documento?.trim() || "";
+        const nombres = formData.nombres?.trim() || "";
+        const apellidos = formData.apellidos?.trim() || "";
+
+        if (!formData.tipoDocumento || !documento || !nombres || !apellidos) {
+            showWarning(
+                "Por favor completa todos los campos obligatorios (<span class='text-[#e74c3c]'>*</span>) antes de guardar.",
+                "Revisa los datos"
+            );
             return;
         }
 
         setLoading(true);
         try {
-            // --- Limpiamos la fecha antes de enviarla ---
             const payload = {
                 ...formData,
+                documento,
+                nombres,
+                apellidos,
                 fechaNacimiento: formData.fechaNacimiento ? formData.fechaNacimiento : null
             };
 
             if (registro || formData.id) {
-                await actualizarAcudiente(formData.id, payload); // Enviamos el payload
-                showSuccess("Acudiente actualizado exitosamente.");
+                await actualizarAcudiente(formData.id, payload);
+                showSuccess("Los datos del acudiente se actualizaron exitosamente.");
             } else {
-                await crearAcudiente(payload); // Enviamos el payload
-                showSuccess("Acudiente registrado exitosamente.");
+                await crearAcudiente(payload);
+                showSuccess("El acudiente fue registrado exitosamente.");
 
                 setTimeout(() => {
                     document.querySelector('[name="tipoDocumento"]')?.focus();
                 }, 100);
             }
-            onSuccess(); // Recargar tabla padre
+            onSuccess();
         } catch (error) {
-            showApiAlert(error, "Error al guardar el acudiente.");
+            showApiAlert(error, "No se pudo guardar el acudiente.");
         } finally {
             setLoading(false);
         }

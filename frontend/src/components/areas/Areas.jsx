@@ -12,12 +12,11 @@ import {
     eliminarArea,
 } from "../../api/areasService.js";
 
-import { showSuccess, showError, showWarning, showConfirm } from "../../utils/notifications.js";
+import { showSuccess, showWarning, showConfirm, showApiAlert } from "../../utils/notifications.js";
 import LoadingSpinner from "../common/LoadingSpinner.jsx";
 import AreasForm from "./AreasForm.jsx";
 
 const Areas = () => {
-    // Estado inicial del formulario
     const initialFormState = {
         id: null,
         codigo: "",
@@ -43,8 +42,6 @@ const Areas = () => {
     });
 
     const [mode, setMode] = useState("agregar");
-
-    // Carga del formulario y tabla
     const [loading, setLoading] = useState(false);
     const [loadingData, setLoadingData] = useState(false);
 
@@ -91,7 +88,6 @@ const Areas = () => {
 
             if (vigenciaActiva) {
                 setVigencia(vigenciaActiva);
-                // Solo setear el ID si estamos agregando y no hay uno puesto
                 if (mode === 'agregar' && !formData.vigenciaId) {
                     setFormData(prev => ({ ...prev, vigenciaId: vigenciaActiva.id }));
                 }
@@ -99,7 +95,7 @@ const Areas = () => {
 
         } catch (err) {
             console.error("Error cargando datos:", err);
-            showError(err.message || "No se pudieron cargar los datos.");
+            showApiAlert(err, "No se pudieron cargar las áreas académicas.");
         } finally {
             setLoadingData(false);
         }
@@ -134,23 +130,31 @@ const Areas = () => {
     };
 
     /**
-     * Validación antes de enviar
+     * Validación alineada con las reglas del servidor
      */
     const validateForm = () => {
-        if (!formData.codigo || !formData.nombre || !formData.abreviatura || !formData.vigenciaId) {
-            return "Todos los campos obligatorios (<span class='text-[#e74c3c]'>*</span>) deben completarse.";
+        if (!formData.vigenciaId) {
+            return "No hay un año lectivo activo seleccionado para registrar el área.";
         }
 
-        if (formData.codigo.length > 6) {
-            return "El código no puede tener más de 6 caracteres.";
+        const codigo = formData.codigo?.trim() || "";
+        const nombre = formData.nombre?.trim() || "";
+        const abreviatura = formData.abreviatura?.trim() || "";
+
+        if (!codigo || !nombre || !abreviatura) {
+            return "Por favor completa todos los campos obligatorios (<span class='text-[#e74c3c]'>*</span>) antes de guardar.";
         }
 
-        if (formData.nombre.length > 60) {
-            return "El nombre no puede tener más de 60 caracteres.";
+        if (codigo.length < 3 || codigo.length > 6) {
+            return "El código del área debe tener entre 3 y 6 caracteres.";
         }
 
-        if (formData.abreviatura.length > 6) {
-            return "La abreviatura no puede tener más de 6 caracteres.";
+        if (nombre.length < 3 || nombre.length > 60) {
+            return "El nombre del área debe tener entre 3 y 60 caracteres.";
+        }
+
+        if (abreviatura.length < 3 || abreviatura.length > 6) {
+            return "La abreviatura del área debe tener entre 3 y 6 caracteres.";
         }
 
         return null;
@@ -164,7 +168,7 @@ const Areas = () => {
 
         const validationError = validateForm();
         if (validationError) {
-            showWarning(validationError, "Validación requerida");
+            showWarning(validationError, "Revisa los datos");
             return;
         }
 
@@ -173,20 +177,23 @@ const Areas = () => {
         try {
             setLoading(true);
             if (mode === "agregar") {
-                const { id, ...dataToCreate } = dataToSubmit;
+                const { id: _id, ...dataToCreate } = dataToSubmit;
                 await crearArea(dataToCreate);
-                showSuccess(`Área creada exitosamente.`);
+                showSuccess("El área académica se registró exitosamente.");
             } else if (mode === "editar") {
                 const { id, ...dataToUpdate } = dataToSubmit;
-                if (!id) throw new Error("No se encontró el área seleccionada.");
+                if (!id) {
+                    showWarning("Selecciona nuevamente el área que deseas editar.", "Área no seleccionada");
+                    return;
+                }
                 await actualizarArea(id, dataToUpdate);
-                showSuccess(`Área actualizada correctamente.`);
+                showSuccess("Los cambios del área se guardaron exitosamente.");
             }
             loadData(); // Recargar tabla completa
             resetForm();
         } catch (err) {
             console.error(err);
-            showError(err.message || "Error al guardar los cambios del área.");
+            showApiAlert(err, "No se pudieron guardar los cambios del área.");
         } finally {
             setLoading(false);
         }
@@ -209,8 +216,8 @@ const Areas = () => {
      */
     const handleDelete = async (area) => {
         const confirmed = await showConfirm(
-            `Va a eliminar el área <b>${area.nombre}</b> (Código: ${area.codigo}).<br>Esta acción no se puede deshacer.`,
-            "¿Eliminar área?"
+            `¿Deseas eliminar el área <b>${area.nombre}</b> (Código: ${area.codigo})?<br><span class="text-sm text-gray-500">Si tiene asignaturas asociadas, el sistema no permitirá eliminarla.</span>`,
+            "Confirmar eliminación"
         );
 
         if (!confirmed) return;
@@ -218,12 +225,12 @@ const Areas = () => {
         try {
             setLoading(true);
             await eliminarArea(area.id);
-            showSuccess(`Área eliminada exitosamente.`);
-            loadData(); // Recargar tabla
+            showSuccess("El área fue eliminada exitosamente.");
+            loadData();
             if (formData.id === area.id) resetForm();
         } catch (err) {
             console.error(err);
-            showError(err.message || "No se pudo eliminar el área.");
+            showApiAlert(err, "No se pudo eliminar el área.");
         } finally {
             setLoading(false);
         }
@@ -395,7 +402,6 @@ const Areas = () => {
                             </div>
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>

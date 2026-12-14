@@ -11,7 +11,7 @@ export const listarAcudientes = async (params = {}) => {
         const response = await apiClient.get(ENDPOINT_ACUDIENTES, { params });
         return response.data.data; // Retorna { items: [...], total: ... }
     } catch (error) {
-        throw parseError(error, "Error al cargar los acudientes.");
+        throw parseError(error, "No se pudo cargar el listado de acudientes.");
     }
 };
 
@@ -43,7 +43,7 @@ export const crearAcudiente = async (data) => {
         const response = await apiClient.post(ENDPOINT_ACUDIENTES, data);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al crear el acudiente.");
+        throw parseError(error, "No se pudo registrar el acudiente.");
     }
 };
 
@@ -55,7 +55,7 @@ export const actualizarAcudiente = async (id, data) => {
         const response = await apiClient.put(`${ENDPOINT_ACUDIENTES}/${id}`, data);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al actualizar el acudiente.");
+        throw parseError(error, "No se pudieron guardar los cambios del acudiente.");
     }
 };
 
@@ -67,7 +67,7 @@ export const eliminarAcudiente = async (id) => {
         const response = await apiClient.delete(`${ENDPOINT_ACUDIENTES}/${id}`);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al eliminar el acudiente.");
+        throw parseError(error, "No se pudo eliminar el acudiente.");
     }
 };
 
@@ -80,7 +80,7 @@ export const asignarAcudiente = async (payload) => {
         const response = await apiClient.post(`${ENDPOINT_ACUDIENTES}/asignar`, payload);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al asignar el acudiente al estudiante.");
+        throw parseError(error, "No se pudo asignar el acudiente al estudiante.");
     }
 };
 
@@ -94,7 +94,7 @@ export const desvincularAcudiente = async (estudianteId, acudienteId) => {
         const response = await apiClient.delete(url);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al desvincular el acudiente del estudiante.");
+        throw parseError(error, "No se pudo desvincular el acudiente del estudiante.");
     }
 };
 
@@ -106,6 +106,6 @@ export const habilitarAccesoWeb = async (id) => {
         const response = await apiClient.post(`${ENDPOINT_ACUDIENTES}/${id}/habilitar-acceso`);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al habilitar el acceso web.");
+        throw parseError(error, "No se pudo habilitar el acceso web.");
     }
 };

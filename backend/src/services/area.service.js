@@ -1,6 +1,7 @@
 import { areaRepository } from "../repositories/area.repository.js";
 import { handleSequelizeError } from "../middleware/handleSequelizeError.js";
 import { formatearErrorForaneo } from "../utils/dbUtils.js";
+import { BusinessWarning } from "../utils/AppError.js";
 
 /**
  * Service: Area
@@ -37,9 +38,11 @@ export const areaService = {
             });
 
             if (!area || area.vigenciaId !== vigenciaId) {
-                const err = new Error("No se encontró el área solicitada.");
-                err.status = 404;
-                throw err;
+                throw new BusinessWarning(
+                    "No se encontró el área solicitada para el año lectivo actual.",
+                    "Área no encontrada",
+                    404
+                );
             }
 
             return area;
@@ -86,9 +89,11 @@ export const areaService = {
             const area = await areaRepository.findById(id);
 
             if (!area || area.vigenciaId !== vigenciaId) {
-                const err = new Error("No se encontró el área solicitada.");
-                err.status = 404;
-                throw err;
+                throw new BusinessWarning(
+                    "No se encontró el área solicitada para el año lectivo actual.",
+                    "Área no encontrada",
+                    404
+                );
             }
 
             const camposActualizables = {};
@@ -101,7 +106,7 @@ export const areaService = {
             const actualizado = await areaRepository.updateById(id, camposActualizables);
 
             if (!actualizado) {
-                const err = new Error("No se pudo actualizar el área.");
+                const err = new Error("No se pudo completar la actualización del área.");
                 err.status = 500;
                 throw err;
             }
@@ -123,15 +128,17 @@ export const areaService = {
             const area = await areaRepository.findById(id);
 
             if (!area || area.vigenciaId !== vigenciaId) {
-                const err = new Error("No se encontró el área solicitada.");
-                err.status = 404;
-                throw err;
+                throw new BusinessWarning(
+                    "No se encontró el área solicitada o ya fue eliminada.",
+                    "Área no encontrada",
+                    404
+                );
             }
 
             const eliminadas = await areaRepository.deleteById(id);
 
             if (eliminadas === 0) {
-                const err = new Error("No se pudo eliminar el área.");
+                const err = new Error("No se pudo completar la eliminación del área.");
                 err.status = 500;
                 throw err;
             }

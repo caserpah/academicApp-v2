@@ -1,21 +1,29 @@
 import { sequelize } from "../database/db.connect.js";
-import { Usuario } from "../models/usuario.js";
 import { acudienteRepository } from "../repositories/acudiente.repository.js";
 import { handleSequelizeError } from "../middleware/handleSequelizeError.js";
+import { formatearErrorForaneo } from "../utils/dbUtils.js";
 import { BusinessWarning, BusinessInfo } from "../utils/AppError.js";
 
 export const acudienteService = {
 
     async list(params) {
-        return await acudienteRepository.findAll(params);
+        try {
+            return await acudienteRepository.findAll(params);
+        } catch (error) {
+            throw handleSequelizeError(error);
+        }
     },
 
     async get(id) {
-        const acudiente = await acudienteRepository.findById(id);
-        if (!acudiente) {
-            throw new BusinessInfo("No se encontró el acudiente solicitado.", "Registro no encontrado", 404);
+        try {
+            const acudiente = await acudienteRepository.findById(id);
+            if (!acudiente) {
+                throw new BusinessInfo("No se encontró el acudiente solicitado.", "Acudiente no encontrado", 404);
+            }
+            return acudiente;
+        } catch (error) {
+            throw handleSequelizeError(error);
         }
-        return acudiente;
     },
 
     /**
@@ -23,16 +31,19 @@ export const acudienteService = {
      */
     async create(data) {
         try {
-
             // --- Limpiamos la fecha antes de procesarla ---
             if (!data.fechaNacimiento || String(data.fechaNacimiento).trim() === "" || data.fechaNacimiento === "Invalid date") {
                 data.fechaNacimiento = null;
             }
 
             // Verificar si el acudiente ya existe por documento
-            const existente = await acudienteRepository.findOne({ where: { documento: data.documento } });
+            const existente = await acudienteRepository.findByDocumento(data.documento);
             if (existente) {
-                throw new BusinessWarning("Ya existe un acudiente registrado con este número de documento.", "Acudiente duplicado", 409);
+                throw new BusinessWarning(
+                    "Ya existe un acudiente registrado con este número de documento.",
+                    "Acudiente duplicado",
+                    409
+                );
             }
 
             // Crear directamente en la tabla Acudientes (usuarioId quedará en NULL)
@@ -57,7 +68,7 @@ export const acudienteService = {
             }
 
             if (!acudienteActual) {
-                throw new BusinessInfo("No se encontró el acudiente solicitado.", "Registro no encontrado", 404);
+                throw new BusinessInfo("No se encontró el acudiente solicitado.", "Acudiente no encontrado", 404);
             }
 
             await acudienteRepository.update(id, data);
@@ -75,13 +86,18 @@ export const acudienteService = {
         try {
             const actual = await acudienteRepository.findById(id);
             if (!actual) {
-                throw new BusinessInfo("No se encontró el acudiente solicitado.", "Registro no encontrado", 404);
+                throw new BusinessInfo("No se encontró el acudiente solicitado o ya fue eliminado.", "Acudiente no encontrado", 404);
             }
 
             await acudienteRepository.delete(id);
             return true;
         } catch (error) {
-            throw handleSequelizeError(error);
+            const errTransformado = formatearErrorForaneo(
+                error,
+                "este acudiente",
+                "estudiantes asociados"
+            );
+            throw handleSequelizeError(errTransformado);
         }
     },
 
@@ -104,21 +120,23 @@ export const acudienteService = {
             }
 
             if (!estudianteId || !afinidad || !datosAcudiente.documento) {
-                throw new BusinessWarning("Para realizar la asignación es obligatorio indicar el estudiante, el parentesco y el número de documento del acudiente.", "Datos incompletos", 400);
+                throw new BusinessWarning(
+                    "Para asignar un acudiente debes indicar el estudiante, el parentesco y el número de documento.",
+                    "Datos incompletos",
+                    400
+                );
             }
 
             let acudienteId;
             let esNuevoRegistro = false;
 
             // 1. Verificar si el acudiente ya existe por su número de documento
-            let acudiente = await acudienteRepository.findOne({ where: { documento: datosAcudiente.documento }, transaction: t });
+            const acudiente = await acudienteRepository.findByDocumento(datosAcudiente.documento, t);
 
             if (acudiente) {
-                // Actualizamos datos por si cambiaron de teléfono o dirección
                 await acudienteRepository.update(acudiente.id, datosAcudiente, t);
                 acudienteId = acudiente.id;
             } else {
-                // Lo creamos limpio
                 const nuevoPerfil = await acudienteRepository.create(datosAcudiente, t);
                 acudienteId = nuevoPerfil.id;
                 esNuevoRegistro = true;
@@ -131,7 +149,7 @@ export const acudienteService = {
 
             if (parentescoOcupado && parentescoOcupado.acudienteId !== acudienteId) {
                 throw new BusinessWarning(
-                    `El estudiante ya tiene registrado a alguien con el parentesco de ${afinidad}. Debe desvincularlo primero si desea reemplazarlo.`,
+                    `El estudiante ya tiene registrado a un acudiente con el parentesco de ${afinidad}. Desvincúlalo primero si deseas reemplazarlo.`,
                     "Parentesco ocupado",
                     409
                 );
@@ -167,11 +185,19 @@ export const acudienteService = {
     },
 
     async desvincularAcudiente(estudianteId, acudienteId) {
-        const resultado = await acudienteRepository.desvincularAcudiente(estudianteId, acudienteId);
-        if (!resultado) {
-            throw new BusinessInfo("No se pudo eliminar la relación entre estudiante y acudiente (o no existía).", "Relación no encontrada", 404);
+        try {
+            const resultado = await acudienteRepository.desvincularAcudiente(estudianteId, acudienteId);
+            if (!resultado) {
+                throw new BusinessInfo(
+                    "No se encontró el vínculo entre el estudiante y este acudiente.",
+                    "Relación no encontrada",
+                    404
+                );
+            }
+            return true;
+        } catch (error) {
+            throw handleSequelizeError(error);
         }
-        return true;
     },
 
     /**
@@ -184,31 +210,31 @@ export const acudienteService = {
             const acudiente = await acudienteRepository.findById(acudienteId);
 
             if (!acudiente) {
-                throw new BusinessInfo("Acudiente no encontrado.", "Registro no encontrado", 404);
+                throw new BusinessInfo("No se encontró el acudiente seleccionado.", "Acudiente no encontrado", 404);
             }
             if (acudiente.usuarioId) {
                 throw new BusinessWarning("Este acudiente ya tiene una cuenta web habilitada.", "Cuenta ya existente", 409);
             }
 
-            // 1. Verificamos si, por casualidad, el documento ya existe en usuarios (ej: es un profesor)
-            let usuario = await Usuario.findOne({ where: { documento: acudiente.documento }, transaction: t });
+            // 1. Verificar si el documento ya existe en usuarios (ej: es un docente)
+            let usuario = await acudienteRepository.findUsuarioByDocumento(acudiente.documento, t);
 
-            // 2. Si no existe, le creamos su cuenta nueva
+            // 2. Si no existe, crear su cuenta nueva desde el repositorio
             if (!usuario) {
-                usuario = await Usuario.create({
+                usuario = await acudienteRepository.createUsuario({
                     nombre: acudiente.nombres,
                     apellidos: acudiente.apellidos,
                     documento: acudiente.documento,
-                    email: acudiente.email || null, // Si no tiene correo, queda nulo
+                    email: acudiente.email || null,
                     telefono: acudiente.telefono || null,
-                    password: acudiente.documento, // Por defecto, su cédula será su contraseña
+                    password: acudiente.documento,
                     role: 'acudiente',
-                    requiereCambioPassword: true, // Para que cambie la clave al entrar por primera vez
+                    requiereCambioPassword: true,
                     activo: true
-                }, { transaction: t });
+                }, t);
             }
 
-            // 3. Vinculamos el ID del usuario recién creado/encontrado al acudiente
+            // 3. Vincular el ID del usuario al acudiente
             await acudienteRepository.update(acudiente.id, { usuarioId: usuario.id }, t);
 
             await t.commit();

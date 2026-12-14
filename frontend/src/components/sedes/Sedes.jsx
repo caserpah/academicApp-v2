@@ -103,7 +103,7 @@ const Sedes = () => {
         try {
             setLoading(true);
             if (mode === "agregar") {
-                const { id, ...dataToCreate } = dataToSubmit;
+                const { id: _id, ...dataToCreate } = dataToSubmit;
                 const nuevaSede = await crearSede(dataToCreate);
                 setSedes((prev) => [...prev, nuevaSede]);
                 showSuccess(`La sede <b>${nuevaSede.nombre}</b> fue creada exitosamente.`);

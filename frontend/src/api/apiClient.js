@@ -13,7 +13,7 @@ import axios from 'axios';
  */
 
 // Define las URLs de la API
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001/api";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
 
 const apiClient = axios.create({
     baseURL: API_BASE_URL,
@@ -39,19 +39,20 @@ apiClient.interceptors.request.use(
     (error) => Promise.reject(error)
 );
 
-// Interceptor de Respuestas: Maneja errores globales (como 401 o 403)
+// Interceptor de Respuestas: Maneja errores globales de autenticación (401)
 apiClient.interceptors.response.use(
-    (response) => response, // Si la respuesta es exitosa, la devuelve tal cual
+    (response) => response,
     (error) => {
-        // Si el token es inválido o ha expirado, redirige al login
-        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+        // Cerrar sesión si el token expiró o no es válido (401)
+        if (error.response && error.response.status === 401) {
             localStorage.removeItem('userToken');
-            window.location.href = '/login';
+            if (window.location.pathname !== '/login') {
+                window.location.href = '/login';
+            }
         }
         // Propaga el error para que los servicios o componentes puedan manejarlo también
         return Promise.reject(error);
     }
 );
 
-// Exportamos la instancia configurada
 export default apiClient;

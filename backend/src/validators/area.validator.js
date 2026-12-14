@@ -11,10 +11,10 @@ import { validationErrorHandler } from "./validationErrorHandler.js";
 // Validar crear área
 export const validarCrearArea = [
     validarCampoRequerido("codigo", "Ingrese el código del área.")
-        .isLength({ min:3, max: 6 }).withMessage("El código del área debe tener entre 3 y 6 caracteres.")
+        .isLength({ min: 3, max: 6 }).withMessage("El código del área debe tener entre 3 y 6 caracteres.")
         .isAlphanumeric().withMessage("El código del área solo puede contener letras y números.")
         .bail()
-        .custom(validarCampoUnico(Area, "codigo", "un área", false, null, "el código")),
+        .custom(validarCampoUnico(Area, "codigo", "un área", false, null, "el código", true)),
 
     validarCampoRequerido("nombre", "Ingrese el nombre del área.")
         .isLength({ min: 3, max: 60 })
@@ -43,10 +43,10 @@ export const validarActualizarArea = [
         .custom(verificarExistenciaPorId(Area, "id", "el área solicitada")),
 
     validarCampoOpcionalRequerido("codigo", "Ingrese el código del área si desea actualizarlo.")
-        .isLength({ min:3, max: 6 }).withMessage("El código del área debe tener entre 3 y 6 caracteres.")
+        .isLength({ min: 3, max: 6 }).withMessage("El código del área debe tener entre 3 y 6 caracteres.")
         .isAlphanumeric().withMessage("El código del área solo puede contener letras y números.")
         .bail()
-        .custom(validarCampoUnico(Area, "codigo", "un área", true, null, "el código")),
+        .custom(validarCampoUnico(Area, "codigo", "un área", true, null, "el código", true)),
 
     validarCampoOpcionalRequerido("nombre", "Ingrese el nombre del área si desea actualizarlo.")
         .isLength({ min: 3, max: 60 })

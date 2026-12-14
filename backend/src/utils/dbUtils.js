@@ -20,7 +20,8 @@ export const validarCampoUnico = (
     nombreEntidad = "un registro",
     ignorarActual = false,
     mensajePersonalizado = null,
-    etiquetaCampo = null
+    etiquetaCampo = null,
+    filtrarVigencia = false
 ) => {
     return async (value, { req }) => {
         const whereClause = { [campo]: value };
@@ -28,6 +29,19 @@ export const validarCampoUnico = (
         // Excluir el registro actual durante actualizaciones (PUT)
         if (ignorarActual && req?.params?.id) {
             whereClause.id = { [Op.ne]: Number(req.params.id) };
+        }
+
+        // Acotar la unicidad a la vigencia activa cuando el modelo es anualizado
+        if (filtrarVigencia) {
+            const vigenciaId =
+                req?.vigenciaActual?.id ??
+                (typeof req?.vigenciaActual === "number" ? req.vigenciaActual : null) ??
+                req?.vigenciaId ??
+                req?.user?.vigenciaId;
+
+            if (vigenciaId) {
+                whereClause.vigenciaId = vigenciaId;
+            }
         }
 
         const registro = await Modelo.findOne({ where: whereClause });
@@ -61,7 +75,7 @@ export const formatearErrorForaneo = (
         let message;
 
         if (relacionAsociada) {
-            message = `No puedes eliminar ${nombreEntidad} porque tiene ${relacionAsociada} relacionados.`;
+            message = `No puedes eliminar ${nombreEntidad} porque tiene ${relacionAsociada} relacionados(as).`;
         } else {
             message = `No puedes eliminar ${nombreEntidad} porque está relacionado con otros registros del sistema.`;
         }

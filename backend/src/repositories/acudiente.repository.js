@@ -64,8 +64,8 @@ export const acudienteRepository = {
         return await Acudiente.findOne(options);
     },
 
-    async findByDocumento(documento) {
-        return await Acudiente.findOne({ where: { documento } });
+    async findByDocumento(documento, transaction) {
+        return await Acudiente.findOne({ where: { documento }, transaction });
     },
 
     async create(data, transaction) {
@@ -79,10 +79,22 @@ export const acudienteRepository = {
     },
 
     async delete(id, transaction) {
-        const acudiente = await Acudiente.findByPk(id);
+        const acudiente = await Acudiente.findByPk(id, { transaction });
         if (!acudiente) return false;
         await acudiente.destroy({ transaction });
         return true;
+    },
+
+    // ============================================================
+    // Operaciones de Usuario vinculadas al Acudiente
+    // ============================================================
+
+    async findUsuarioByDocumento(documento, transaction) {
+        return await Usuario.findOne({ where: { documento }, transaction });
+    },
+
+    async createUsuario(data, transaction) {
+        return await Usuario.create(data, { transaction });
     },
 
     // ============================================================

@@ -1,18 +1,14 @@
 import Swal from "sweetalert2";
+import { parseError, parseBlobError } from "./errorHandler.js";
 
 /**
  * Notificación genérica.
- * @param {string} title - Título del mensaje.
- * @param {string|Array} message - Texto o lista de mensajes HTML.
- * @param {"success"|"error"|"warning"|"info"|"question"} [icon="info"] - Tipo de ícono.
- * @param {object} [options={}] - Configuración adicional (confirmación, botones, etc.)
- * @returns {Promise<SweetAlertResult>} - Devuelve la promesa del Swal.fire() (útil para confirmaciones)
  */
 export const showNotification = async (title, message, icon = "info", options = {}) => {
     // Soporte para listas de errores o texto plano
     const html = Array.isArray(message)
         ? `<ul style="list-style:none !important; padding:0; margin:0; text-align:left;">${message
-            .map((msg) => `<li>${msg}</li>`)
+            .map((msg) => `<li style="margin-bottom:4px;">• ${msg}</li>`)
             .join("")}</ul>`
         : message;
 
@@ -27,8 +23,7 @@ export const showNotification = async (title, message, icon = "info", options = 
         ...options,
     };
 
-    const result = await Swal.fire(swalConfig);
-    return result;
+    return await Swal.fire(swalConfig);
 };
 
 /**
@@ -69,19 +64,34 @@ export const showConfirm = async (message, title = "¿Está seguro?") => {
 };
 
 /**
- * 🚦 Muestra automáticamente el tipo de alerta correcto según la respuesta del backend
+ * 🚦 Muestra automáticamente el tipo de alerta correcto según la respuesta del backend.
+ * Soporta errores parseados, errores crudos de Axios y respuestas Blob fallidas.
  */
-export const showApiAlert = (error, fallbackMessage = "Ocurrió un error inesperado.") => {
-    const message = error?.message || fallbackMessage;
-    const alertType = error?.alertType || "error";
+export const showApiAlert = async (error, fallbackMessage = "Ocurrió un error inesperado.") => {
+    // Si viene un error crudo de Axios (con .response) y aún no tiene alertType en la raíz, lo normalizamos
+    let normalized = error;
+
+    if (error?.response && !error?.alertType) {
+        normalized =
+            error.response.data instanceof Blob
+                ? await parseBlobError(error, fallbackMessage)
+                : parseError(error, fallbackMessage);
+    }
+
+    const content =
+        normalized?.validationList && normalized.validationList.length > 1
+            ? normalized.validationList
+            : normalized?.message || fallbackMessage;
+
+    const alertType = normalized?.alertType || "error";
 
     if (alertType === "warning") {
-        return showWarning(message, error?.title || "Advertencia");
+        return showWarning(content, normalized?.title || "Atención");
     }
 
     if (alertType === "info") {
-        return showInfo(message, error?.title || "Información");
+        return showInfo(content, normalized?.title || "Información");
     }
 
-    return showError(message, error?.title || "Error");
+    return showError(content, normalized?.title || "Error");
 };

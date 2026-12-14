@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { crearEstudiante, actualizarEstudiante, obtenerEstudiante } from "../../api/estudiantesService.js";
-import { showSuccess, showError, showWarning } from "../../utils/notifications.js";
+import { showSuccess, showWarning, showApiAlert } from "../../utils/notifications.js";
 import AcudientesTab from "./AcudientesTab.jsx";
 import CreatableSelect from "react-select/creatable";
 import { municipiosColombia } from "../../data/municipiosColombia.js";
@@ -304,39 +304,52 @@ const EstudiantesForm = ({ estudianteEditar, onClose, onSuccess }) => {
             "fechaNacimiento", "sexo", "victimas", "discapacidad", "etnia", "capacidades"
         ];
 
-        // Buscar el primer campo vacío
-        const campoFaltante = camposRequeridos.find(c => !formData[c] || formData[c] === "");
+        const campoFaltante = camposRequeridos.find((c) => {
+            const val = formData[c];
+            return val === null || val === undefined || String(val).trim() === "";
+        });
 
         if (campoFaltante) {
-            showWarning("Todos los campos obligatorios (<span class='text-[#e74c3c]'>*</span>) deben completarse.");
-            enfocarError(campoFaltante); // Ir a la pestaña y enfocar
+            showWarning(
+                "Por favor completa todos los campos obligatorios (<span class='text-[#e74c3c]'>*</span>) antes de guardar.",
+                "Revisa los datos"
+            );
+            enfocarError(campoFaltante);
             return;
         }
+
+        const payload = {
+            ...formData,
+            documento: formData.documento?.trim(),
+            primerNombre: formData.primerNombre?.trim(),
+            segundoNombre: formData.segundoNombre?.trim() || "",
+            primerApellido: formData.primerApellido?.trim(),
+            segundoApellido: formData.segundoApellido?.trim() || ""
+        };
 
         setLoading(true);
         try {
             if (estudianteEditar || formData.id) {
-                await actualizarEstudiante(estudianteEditar?.id || formData.id, formData);
-                showSuccess("Estudiante actualizado exitosamente.");
-                onSuccess(); //Refrescar lista de estudiantes
+                await actualizarEstudiante(estudianteEditar?.id || formData.id, payload);
+                showSuccess("Los datos del estudiante se actualizaron exitosamente.");
+                onSuccess();
             } else {
-                await crearEstudiante(formData);
-                showSuccess("Estudiante registrado exitosamente.");
-                setFormData(INITIAL_STATE); // Resetear formulario
-                setActiveTab(1); // Volver a la primera pestaña
+                await crearEstudiante(payload);
+                showSuccess("El estudiante fue registrado exitosamente.");
+                setFormData(INITIAL_STATE);
+                setActiveTab(1);
 
-                // Enfocar el primer campo
                 setTimeout(() => {
                     document.querySelector('[name="tipoDocumento"]')?.focus();
                 }, 100);
 
-                onSuccess(); //Refrescar lista de estudiantes
+                onSuccess();
             }
         } catch (error) {
-            const msg = error.message.toLowerCase();
+            const msg = (error.message || "").toLowerCase();
             if (msg.includes("documento")) enfocarError("documento");
 
-            showError(error.message);
+            showApiAlert(error, "No se pudo guardar la información del estudiante.");
         } finally {
             setLoading(false);
         }

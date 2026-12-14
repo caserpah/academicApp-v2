@@ -3,28 +3,32 @@ import { parseError } from "../utils/errorHandler.js";
 
 const ENDPOINT = "/api/estudiantes";
 
+const crearAdvertenciaLocal = (message, title = "Atención") => {
+    const warning = new Error(message);
+    warning.alertType = "warning";
+    warning.title = title;
+    return warning;
+};
+
 /**
  * Listar Estudiantes (Buscador)
  * Permite buscar por documento, nombre, código, etc.
- * @param {Object} params
- * @param {number} [params.page=1]
- * @param {number} [params.limit=10]
- * @param {string} [params.busqueda] - Texto a buscar (Documento o Nombre)
- * @param {string} [params.estado] - "ACTIVO", "RETIRADO", etc.
  */
 export const listarEstudiantes = async (params = {}) => {
     try {
         const response = await apiClient.get(ENDPOINT, { params });
-
         const apiData = response.data;
 
-        if (apiData.status !== 'success') {
-            throw new Error(apiData.message || "Error al obtener estudiantes");
+        if (apiData.status !== "success") {
+            throw crearAdvertenciaLocal(
+                apiData.message || "No se pudo obtener el listado de estudiantes."
+            );
         }
 
         return apiData.data; // Retorna { items: [...], total: ... }
     } catch (error) {
-        throw parseError(error, "Error al conectar con el servicio de estudiantes.");
+        if (error?.alertType) throw error;
+        throw parseError(error, "No se pudo cargar el listado de estudiantes.");
     }
 };
 
@@ -38,7 +42,7 @@ export const obtenerEstudiante = async (id, params = {}) => {
         const apiData = response.data;
         return apiData.data;
     } catch (error) {
-        throw parseError(error, "Error al obtener el estudiante.");
+        throw parseError(error, "No se pudieron cargar los datos del estudiante.");
     }
 };
 
@@ -50,7 +54,7 @@ export const crearEstudiante = async (data) => {
         const response = await apiClient.post(ENDPOINT, data);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al crear el estudiante.");
+        throw parseError(error, "No se pudo registrar el estudiante.");
     }
 };
 
@@ -62,7 +66,7 @@ export const actualizarEstudiante = async (id, data) => {
         const response = await apiClient.put(`${ENDPOINT}/${id}`, data);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al actualizar el estudiante.");
+        throw parseError(error, "No se pudieron guardar los cambios del estudiante.");
     }
 };
 
@@ -74,6 +78,6 @@ export const eliminarEstudiante = async (id) => {
         const response = await apiClient.delete(`${ENDPOINT}/${id}`);
         return response.data;
     } catch (error) {
-        throw parseError(error, "Error al eliminar el estudiante.");
+        throw parseError(error, "No se pudo eliminar el estudiante.");
     }
 };

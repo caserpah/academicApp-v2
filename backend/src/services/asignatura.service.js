@@ -2,6 +2,7 @@ import { asignaturaRepository } from "../repositories/asignatura.repository.js";
 import { areaRepository } from "../repositories/area.repository.js";
 import { handleSequelizeError } from "../middleware/handleSequelizeError.js";
 import { formatearErrorForaneo } from "../utils/dbUtils.js";
+import { BusinessWarning, BusinessInfo } from "../utils/AppError.js";
 
 /**
  * Service: Asignatura
@@ -16,12 +17,12 @@ export const asignaturaService = {
         try {
             const page = Number(params.page) || 1;
             const limit = Number(params.limit) || 10;
-            // Mapeamos params para el repositorio
+
             return await asignaturaRepository.findAll({
                 ...params,
                 page,
                 limit,
-                search: params.nombre || params.search, // Soporte para 'nombre' como alias de 'search'
+                search: params.nombre || params.search,
                 vigenciaId,
                 includeArea: true,
                 includeVigencia: true,
@@ -41,9 +42,11 @@ export const asignaturaService = {
             });
 
             if (!asignatura || asignatura.vigenciaId !== vigenciaId) {
-                const err = new Error("No se encontró la asignatura solicitada.");
-                err.status = 404;
-                throw err;
+                throw new BusinessInfo(
+                    "No se encontró la asignatura solicitada para el año lectivo actual.",
+                    "Asignatura no encontrada",
+                    404
+                );
             }
 
             return asignatura;
@@ -69,26 +72,23 @@ export const asignaturaService = {
             } = data;
 
             // Validar área
-            const area = await areaRepository.findById(data.areaId);
+            const area = await areaRepository.findById(areaId);
             if (!area || area.vigenciaId !== vigenciaId) {
-                const err = new Error("El área seleccionada no pertenece al año lectivo actual.");
-                err.status = 400;
-                throw err;
+                throw new BusinessWarning(
+                    "El área seleccionada no pertenece al año lectivo actual.",
+                    "Área no válida",
+                    400
+                );
             }
 
             // Validar porcentual (0–100)
-            if (data.porcentual < 0 || data.porcentual > 100) {
-                const err = new Error("El porcentaje debe estar entre 0 y 100.");
-                err.status = 400;
-                throw err;
+            if (porcentual < 0 || porcentual > 100) {
+                throw new BusinessWarning(
+                    "El peso porcentual de la asignatura debe estar entre 0 y 100.",
+                    "Porcentaje fuera de rango",
+                    400
+                );
             }
-
-            // Validar porcentaje total del área
-            /*await validarPorcentualArea({
-                areaId: data.areaId,
-                vigenciaId,
-                porcentual: data.porcentual
-            });*/
 
             const asignatura = await asignaturaRepository.create({
                 codigo,
@@ -116,9 +116,11 @@ export const asignaturaService = {
             const asignatura = await asignaturaRepository.findById(id);
 
             if (!asignatura || asignatura.vigenciaId !== vigenciaId) {
-                const err = new Error("No se encontró la asignatura solicitada.");
-                err.status = 404;
-                throw err;
+                throw new BusinessInfo(
+                    "No se encontró la asignatura solicitada para el año lectivo actual.",
+                    "Asignatura no encontrada",
+                    404
+                );
             }
 
             const {
@@ -136,33 +138,22 @@ export const asignaturaService = {
                 const area = await areaRepository.findById(areaId);
 
                 if (!area || area.vigenciaId !== vigenciaId) {
-                    const err = new Error("El área seleccionada no pertenece al año lectivo actual.");
-                    err.status = 400;
-                    throw err;
+                    throw new BusinessWarning(
+                        "El área seleccionada no pertenece al año lectivo actual.",
+                        "Área no válida",
+                        400
+                    );
                 }
             }
 
             // Validar porcentual (0–100)
             if (porcentual !== undefined && (porcentual < 0 || porcentual > 100)) {
-                const err = new Error("El porcentaje debe estar entre 0 y 100.");
-                err.status = 400;
-                throw err;
+                throw new BusinessWarning(
+                    "El peso porcentual de la asignatura debe estar entre 0 y 100.",
+                    "Porcentaje fuera de rango",
+                    400
+                );
             }
-
-            // Determinar el área final (puede ser cambiada)
-            const areaFinalId = data.areaId ?? asignatura.areaId;
-
-            // Determinar el porcentual final
-            const porcentualFinal =
-                data.porcentual !== undefined ? data.porcentual : asignatura.porcentual;
-
-            // Validar porcentaje acumulado en esa área
-            /*await validarPorcentualArea({
-                areaId: areaFinalId,
-                vigenciaId,
-                porcentual: porcentualFinal,
-                excluirAsignaturaId: asignatura.id
-            });*/
 
             await asignatura.update({
                 codigo,
@@ -189,9 +180,11 @@ export const asignaturaService = {
             const asignatura = await asignaturaRepository.findById(id);
 
             if (!asignatura || asignatura.vigenciaId !== vigenciaId) {
-                const err = new Error("No se encontró la asignatura solicitada.");
-                err.status = 404;
-                throw err;
+                throw new BusinessInfo(
+                    "No se encontró la asignatura solicitada o ya fue eliminada.",
+                    "Asignatura no encontrada",
+                    404
+                );
             }
 
             await asignaturaRepository.deleteById(id);
@@ -201,7 +194,7 @@ export const asignaturaService = {
             const errTransformado = formatearErrorForaneo(
                 error,
                 "esta asignatura",
-                "cargas o juicios asociados"
+                "cargas académicas o juicios asociados"
             );
             throw handleSequelizeError(errTransformado);
         }

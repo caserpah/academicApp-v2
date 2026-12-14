@@ -148,11 +148,11 @@ const AreasForm = ({
                                 className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
                             />
                             <span className="text-sm font-medium text-[#4a5568]">
-                                ¿El area promociona?
+                                ¿El área promociona?
                             </span>
                         </label>
                         <p className="text-xs text-gray-500 mt-1">
-                            Si está marcado, el área permite promoción de estudiantes.
+                            Si está marcado, el área se tiene en cuenta para la promoción de estudiantes.
                         </p>
                     </div>
                 </div>
